@@ -58,6 +58,32 @@ The CSV mode looks for a `smiles`/`SMILES`/`Smiles` column (case-insensitive).
 
 Output columns: `input_smiles`, `analogue_smiles`, `entropy`, `qed`, `tanimoto_to_parent`.
 
+### Generating from the Hub (no clone of this repo needed)
+
+The mask-filling workflow is also published as a custom Hugging Face pipeline on the
+model repository itself, so anyone can generate analogues with only `transformers` and
+`rdkit` installed:
+
+```python
+from transformers import pipeline
+
+filler = pipeline("molecule-mask-fill",
+                  model="cafierom/bert-base-cased-ChemTok-ZN250K-V1",
+                  trust_remote_code=True)
+
+results = filler("CC(=O)Oc1ccccc1C(=O)O", percent=0.10)   # a variable number of molecules
+for r in results:
+    print(r["new_smiles"], round(r["qed"], 3))
+
+results = filler(["CC(=O)Oc1ccccc1C(=O)O", "CC(=O)Nc1ccc(O)cc1"], percent=0.15)
+```
+
+`trust_remote_code=True` is required because the pipeline code is served from the model
+repository (`code/pipeline.py` in this repo is its source of truth — keep the two in
+sync when changing the generation logic). Each result dict carries `input_smiles`,
+`new_smiles`, `entropy` and `qed`; RDKit must be installed locally, and the pipeline
+raises a clear error if it is missing.
+
 ### Docking + matched-molecular-pair analysis
 
 ```bash
